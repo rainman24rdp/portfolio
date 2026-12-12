@@ -1,89 +1,95 @@
 # Parimal.io
 
-My personal portfolio and photography showcase.
+[parimal.io](https://parimal.io) is a personal portfolio and photography gallery built with React 19, React Router, Vite and Supabase. Vercel serves the compiled site. Visitors can browse photos, filter by category and open photo details. Enrolled administrators can manage the gallery and open the Experiment Lab.
 
-**Live at [parimal.io](https://parimal.io)**
+**Shipping a change?** Follow the [production release guide](docs/production.md) before merging `preview` into `main`. This release requires a Supabase migration and an owner enrollment in the production project.
 
-## Tech Stack
+## Run locally
 
-- **Frontend**: React 19, React Router, Vite
-- **Backend**: Supabase (Auth, Storage, PostgreSQL)
-- **Hosting**: Vercel
-- **Testing**: Vitest, React Testing Library
+Use Node.js 24 and npm. From the repository root, install the locked dependencies and create a local development configuration on first setup.
 
-## Features
+```sh
+npm ci
+cp -n .env.example .env.development.local
+```
 
-- Responsive photography gallery with masonry layout
-- Lazy loading images with smooth transitions
-- Admin dashboard for photo management
-- Supabase authentication
+Edit `.env.development.local` before starting Vite. Use a development project and its own bucket. Every `VITE_` value is visible in the browser. Never include database passwords, service-role keys or private tokens.
 
-## Development
+| Variable | Development value |
+| --- | --- |
+| `VITE_SUPABASE_URL` | Development project's HTTPS URL, or `/supabase` for the local Vite proxy |
+| `VITE_SUPABASE_ANON_KEY` | Publishable key or legacy anon key for that same project |
+| `VITE_STORAGE_BUCKET` | `portfolio-photos-dev` |
 
-```bash
-# Install dependencies
-npm install
-
-# Start dev server
+```sh
 npm run dev
-
-# Run tests
-npm run test
-
-# Build for production
-npm run build
 ```
 
-## Environment Variables
+Open the address Vite prints, normally `http://localhost:5173`. The optional proxy expects a separately running local Supabase instance on port 54321. A production build requires an absolute Supabase URL. Vite loads `.env.development.local` during development only.
 
-Create a `.env.local` file:
+## Routes
 
+| URL | Purpose | Access |
+| --- | --- | --- |
+| `/`, `/about` | Introduction and background | Public |
+| `/photography` | Gallery, category filters and image details | Public |
+| `/login`, `/forgot-password` | Sign in or request a recovery email | Public |
+| `/reset-password` | Set a new password | Valid email recovery session |
+| `/admin` | Upload, edit and delete photos | Enrolled admin |
+| `/lab`, `/lab/<id>` | Dashboard and registered experiments | Enrolled admin |
+
+Vercel can require a separate sign-in before it serves a preview. The portfolio then uses Supabase Auth. Preview and production have separate accounts, admin lists, photos and storage.
+
+## Set up a development project
+
+1. Create a dedicated public bucket named `portfolio-photos-dev` before applying [supabase-setup.sql](supabase-setup.sql) as project owner. The script creates the gallery schema and admin list, restricts writes and configures existing portfolio buckets.
+2. Create or verify the intended owner in Supabase Authentication. Use the [enrollment procedure](docs/production.md#enroll-the-owner) against the **development** project with that user's UUID. Signing up or resetting a password never grants admin access.
+3. In Authentication → URL Configuration, add the exact local callback, usually `http://localhost:5173/reset-password`. Allow each trusted preview callback separately. Keep the Supabase confirmation link in the recovery email template.
+4. Test sign-in, a disposable upload, edit, deletion and sign-out. Admin membership is checked on entry, session changes and window focus. Database policies enforce each write.
+
+**Upload privacy.** The gallery publishes original files and can display EXIF details, including GPS locations. Remove sensitive metadata before uploading. JPEG, PNG, GIF and WebP files up to 10 MiB are accepted, subject to stricter bucket settings. Filename, size and MIME checks cannot guarantee that an image is safe. Edits and deletions require the row's saved URL and path to match the configured bucket.
+
+**Password recovery.** Start at `/forgot-password` and open the newest link in a browser with preview access. The recovery session stays in memory. Reloading after the link is consumed requires a fresh email. If a phone opens localhost, check the project's Site URL and allowed redirects in the [release guide](docs/production.md#configure-the-hosts).
+
+## Verify a change
+
+| Command | Checks |
+| --- | --- |
+| `npm run lint` | ESLint |
+| `npm run test:run` | Vitest component and API tests, including temporary loopback ports |
+| `npm test` | Watch mode |
+| `npm run build` | Vite production bundle in `dist/` |
+| `npm run preview` | Local preview of the compiled bundle |
+| `npm audit` | Published npm dependency advisories |
+
+For **local Supabase only**, run `psql "$LOCAL_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/access.sql` as database owner after setup. The test creates temporary users and objects in a transaction and rolls it back. Use the [read-only release query](docs/release-check.sql) for hosted environments.
+
+## Extend the Lab
+
+Add a project component and register it in [src/config/experiments.js](src/config/experiments.js). A single entry creates its dashboard card, sidebar link and protected route.
+
+```js
+// After importing GalleryStudy, register it alongside any existing entries.
+export const experiments = [{
+  id: 'gallery-study',
+  name: 'Gallery study',
+  status: 'wip',
+  description: 'Compare photo layouts.',
+  icon: '◇',
+  tags: ['design'],
+  requiresBackend: false,
+  Component: GalleryStudy
+}];
 ```
-VITE_SUPABASE_URL=your_supabase_url
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-```
+
+Choose a unique ID using letters, digits, hyphens or underscores. Status options are `idea`, `wip`, `active` and `archived`. The client bundle is downloadable. Keep sensitive data out of the registry and enforce permissions on each backend.
+
+## Optional local API
+
+`npm run server` starts a separate Express API on loopback port 3001. It requires a server-only `ADMIN_PASSWORD` and stores files locally. The React site talks directly to Supabase and runs independently of this API.
+
+See [AGENTS.md](AGENTS.md) for contributor checks and agent workflows.
 
 ## License
 
 MIT
-
-## Admin access and rollout
-
-Use separate Supabase projects for development and production. Both the admin dashboard and the Lab require a signed-in user whose UUID is in `public.portfolio_admins`. A login alone grants no write access. Existing public photos and their metadata (including any GPS coordinates) remain public.
-
-1. In the target Supabase project, confirm the gallery bucket is public and dedicated to this app. Create it if missing. Use `portfolio-photos-dev` for development or `portfolio-photos` for production and set `VITE_STORAGE_BUCKET` to match. Review the SQL before using a custom bucket.
-2. Review existing policies and back up the database. Apply [supabase-setup.sql](supabase-setup.sql) as database owner. It restricts writes even when older permissive policies exist. The script applies size and MIME limits to existing portfolio buckets, so create the bucket first.
-3. Identify the owner's verified **user UUID** in Supabase Authentication. Enroll that UUID from the trusted SQL editor before deploying the frontend. Only database administrators should edit membership.
-
-```sql
-insert into public.portfolio_admins (user_id)
-values ('<verified-owner-uuid>') on conflict do nothing;
-```
-
-4. Verify a guest can browse photos and an ordinary signed-in account cannot write. With a disposable image, test admin login, upload, edit, deletion and logout. For local Supabase, run `psql "$LOCAL_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/access.sql` as database owner. The test uses temporary fixtures and rolls back.
-5. To revoke membership, delete only that UUID's row from `public.portfolio_admins`. Database checks apply on subsequent requests. The UI rechecks on entry, session changes and window focus.
-
-Supabase accepts JPEG, PNG, GIF and WebP uploads up to 10 MiB, subject to stricter existing bucket limits. Use trusted original images. The browser and bucket check file properties, not full image contents. Check location metadata before publishing. Editing and deletion require a matching storage URL and path. Review legacy domains or moved files separately.
-
-For a local Supabase instance on port 54321, set `VITE_SUPABASE_URL=/supabase` in `.env.development.local` alongside the local publishable key and development bucket. The Vite development proxy handles the relative URL. Production builds need the absolute project URL. Never put a service-role key in a VITE_ variable.
-
-The optional `npm run server` API is independent of Supabase. It uses a separate `ADMIN_PASSWORD`, local files, and loopback port 3001. The React app does not require this server.
-
-## Experiment Lab
-
-Open **Experiment Lab** from the admin header or visit `/lab`. The registry starts empty. Add a component and an entry in `src/config/experiments.js` to create a dashboard card, sidebar link and protected route at `/lab/<id>`.
-
-```js
-// Import your component, then add an entry to the experiments array.
-{ id: 'gallery-study', name: 'Gallery study', status: 'wip',
-  description: 'Compare photo layouts.', icon: '◇', tags: ['design'],
-  requiresBackend: false, Component: GalleryStudy }
-```
-
-Use unique IDs containing letters, digits, hyphens or underscores. Status options are `idea`, `wip`, `active` and `archived`. The compiled frontend is downloadable. Keep private data and credentials out of the registry and enforce permissions on every experiment backend.
-
-## Password recovery
-
-The sign-in page links to `/forgot-password`. In Supabase Authentication → URL Configuration, allow the exact `https://<deployment-host>/reset-password` redirect for each trusted deployment. Use a stable branch domain when possible. Keep the recovery email template's Supabase confirmation link. A protected Vercel preview requires Vercel access in the browser that opens the email.
-
-The reset page uses a separate in-memory Supabase client. Reloading the page after the link is consumed requires a fresh email. Resetting a password does not grant admin membership.
