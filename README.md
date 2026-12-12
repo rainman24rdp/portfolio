@@ -72,6 +72,7 @@ Start with the [experiment journal](docs/parm-ai-labs/journal.md) for decisions,
 - [Memory, Twin and Dot graph import](docs/parm-ai-labs/memory.md)
 - [Optional Telegram capture](docs/parm-ai-labs/telegram.md)
 - [Synthetic Dot save and replay test](docs/parm-ai-labs/comet.md)
+- [Hosted staging setup and OAuth enrollment](docs/parm-ai-labs/staging.md)
 
 The [registry](src/config/experiments.js) drives cards, navigation and protected routes. For a research brief, follow an existing entry with a stable number, phase (or `null` for unscheduled), question, method and measure. For an interactive experiment, provide a component instead.
 

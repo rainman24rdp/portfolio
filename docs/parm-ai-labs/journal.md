@@ -38,3 +38,9 @@
 ## How to add an entry
 
 Append the date, research question, decision, environment, synthetic fixture, checks, observations, failures and next test. Attribute external reports and link reproducible evidence. Record deployments separately from local checks. Keep personal messages, private exports, credentials and raw traces outside Git.
+
+### 03.3 · Hosted staging, 2026-12-12
+
+Verified the production site points to a different Supabase project from Dev. Applied a separate private schema on Dev and deployed the [comet endpoint](staging.md). The live endpoint advertised one tool. A request without credentials returned a 401 challenge and an invalid bearer token was denied. A rolled-back Dev transaction showed an owner could see the synthetic receipt while a simulated delegated session could see neither the receipt nor admin membership. No personal memory was used.
+
+A separate local transaction exercised the token hook, audience check, grant, replay and read separation using a fictional client. The first attempt could not assume the Auth role under the standard local database account. Running the disposable test under the local Supabase administrator succeeded. The consent page and receipt display were tested with simulated responses. The Dev OAuth server was disabled at initial discovery. A real OAuth grant, plugin registration, Dot invocation and iMessage receipt remain outstanding. No production changes.

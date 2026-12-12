@@ -9,7 +9,10 @@ import About from './pages/About';
 import Photography from './pages/Photography';
 import Login from './pages/Login';
 import { ForgotPassword, ResetPassword } from './pages/PasswordRecovery';
+import { cometStaging } from './config/staging';
 import './App.css';
+
+const Consent = lazy(() => import('./pages/lab/Comet').then(m => ({ default: m.CometConsent })));
 
 const Admin = lazy(() => import('./pages/Admin'));
 const Lab = lazy(() => import('./pages/lab/Lab'));
@@ -30,6 +33,7 @@ function App() {
                 <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
               </Route>
+              {cometStaging && <Route path="/oauth/consent" element={<ProtectedRoute><Consent /></ProtectedRoute>} />}
               <Route path="/lab/*" element={<ProtectedRoute><Lab /></ProtectedRoute>} />
             </Routes>
           </Suspense>

@@ -42,9 +42,9 @@ function AdminAccess({ user, children }) {
 
 export default function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
 
   if (loading) return <p role="status">Loading…</p>;
-  if (!user) return <Navigate to="/login" state={{ from: pathname }} replace />;
+  if (!user) return <Navigate to="/login" state={{ from: pathname === '/oauth/consent' ? pathname + search : pathname }} replace />;
   return <AdminAccess key={user.id} user={user}>{children}</AdminAccess>;
 }

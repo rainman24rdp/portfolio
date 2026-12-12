@@ -13,7 +13,7 @@ function Login() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const from = state?.from;
-  const destination = typeof from === 'string' && /^\/lab(?:\/[a-z0-9_-]+)?\/?$/i.test(from)
+  const destination = typeof from === 'string' && (/^\/oauth\/consent\?authorization_id=[a-f0-9-]{36}$/i.test(from) || /^\/lab(?:\/[a-z0-9_-]+)?\/?$/i.test(from))
     ? from : '/admin';
 
   const handleSubmit = async (e) => {

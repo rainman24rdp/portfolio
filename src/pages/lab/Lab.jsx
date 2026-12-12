@@ -3,6 +3,8 @@ import { Link, Navigate, Routes, Route } from 'react-router-dom';
 import { experiments, statusLabels } from '../../config/experiments';
 import ExperimentCard from '../../components/lab/ExperimentCard';
 import LabLayout from '../../components/lab/LabLayout';
+import { cometStaging } from '../../config/staging';
+import { CometPanel } from './Comet';
 import './Lab.css';
 
 function Dashboard() {
@@ -19,6 +21,7 @@ function Dashboard() {
           <p>Research into agents that can keep working between conversations.</p>
         </div>
       </header>
+      {cometStaging && <CometPanel />}
       <div className="lab-stats">
         {[{ label: 'Total', items: experiments }, ...groups].map(({ label, items, color }) => (
           <div className="lab-stat" key={label}>

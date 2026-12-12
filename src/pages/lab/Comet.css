@@ -1,0 +1,14 @@
+.comet {
+  max-width: 60ch;
+  margin: 1.5rem auto;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+  background: var(--bg-secondary);
+}
+.comet h2 { font-size: 1.15rem; }
+.comet p { margin: .6rem 0; }
+.comet article { border-top: 1px solid var(--border); margin-top: 1rem; padding-top: 1rem; }
+.comet button { background: #00734e; color: white; border-radius: .5rem; border: none; padding: .7rem 1rem; margin: .65rem .65rem 0 0; cursor: pointer; font: inherit; }
+.comet button:disabled { opacity: .6; }
