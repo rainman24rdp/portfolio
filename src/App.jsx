@@ -8,6 +8,7 @@ import Home from './pages/Home';
 import About from './pages/About';
 import Photography from './pages/Photography';
 import Login from './pages/Login';
+import { ForgotPassword, ResetPassword } from './pages/PasswordRecovery';
 import './App.css';
 
 const Admin = lazy(() => import('./pages/Admin'));
@@ -25,6 +26,8 @@ function App() {
                 <Route path="/about" element={<About />} />
                 <Route path="/photography" element={<Photography />} />
                 <Route path="/login" element={<Login />} />
+                <Route path="/forgot-password" element={<ForgotPassword />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
               </Route>
               <Route path="/lab/*" element={<ProtectedRoute><Lab /></ProtectedRoute>} />

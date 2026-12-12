@@ -307,3 +307,28 @@
     height: 28px;
   }
 }
+
+.auth-link {
+  display: block;
+  margin-top: 1rem;
+  padding: 0.5rem;
+  text-align: center;
+  color: #006b49;
+  font-weight: 500;
+  text-underline-offset: 3px;
+}
+
+.auth-notice, .recovery p {
+  line-height: 1.5;
+  color: var(--text-secondary);
+  margin: 0 0 1.25rem;
+}
+
+.recovery .login-form input { padding-left: 1rem; }
+.recovery [role="alert"] { color: #ae2424; }
+.login .login-btn { background: #007a53; }
+
+@media (max-width: 640px) {
+  .login { min-height: 75svh; padding: 1rem; }
+  .login .login-form { padding: 0.5rem; }
+}

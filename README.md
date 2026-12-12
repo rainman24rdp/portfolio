@@ -81,3 +81,9 @@ Open **Experiment Lab** from the admin header or visit `/lab`. The registry star
 ```
 
 Use unique IDs containing letters, digits, hyphens or underscores. Status options are `idea`, `wip`, `active` and `archived`. The compiled frontend is downloadable. Keep private data and credentials out of the registry and enforce permissions on every experiment backend.
+
+## Password recovery
+
+The sign-in page links to `/forgot-password`. In Supabase Authentication → URL Configuration, allow the exact `https://<deployment-host>/reset-password` redirect for each trusted deployment. Use a stable branch domain when possible. Keep the recovery email template's Supabase confirmation link. A protected Vercel preview requires Vercel access in the browser that opens the email.
+
+The reset page uses a separate in-memory Supabase client. Reloading the page after the link is consumed requires a fresh email. Resetting a password does not grant admin membership.

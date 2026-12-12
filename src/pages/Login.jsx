@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/useAuth';
 import './Login.css';
 
@@ -11,7 +11,8 @@ function Login() {
   const [success, setSuccess] = useState(false);
   const { signIn } = useAuth();
   const navigate = useNavigate();
-  const from = useLocation().state?.from;
+  const { state } = useLocation();
+  const from = state?.from;
   const destination = typeof from === 'string' && /^\/lab(?:\/[a-z0-9_-]+)?\/?$/i.test(from)
     ? from : '/admin';
 
@@ -54,6 +55,9 @@ function Login() {
           <p className="login-subtitle">Sign in to manage your portfolio</p>
         </div>
 
+        {state?.passwordChanged && (
+          <p className="auth-notice" role="status">Password updated. Sign in with your new password.</p>
+        )}
         <form onSubmit={handleSubmit} className="login-form">
           <div className="form-group">
             <label htmlFor="email">Email</label>
@@ -123,6 +127,7 @@ function Login() {
               'Sign In'
             )}
           </button>
+          <Link className="auth-link" to="/forgot-password">Forgot password?</Link>
         </form>
 
         <p className="login-footer">Parimal.io Admin Portal</p>
