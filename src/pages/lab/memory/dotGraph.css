@@ -1,0 +1,26 @@
+.memory .dot-graph { padding: .25rem 0; margin-bottom: 1.2rem; }
+.dot-graph .dot-capture { margin-top: 1rem; }
+.dot-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1.5rem; }
+.dot-route {
+  padding: 1.5rem .75rem;
+  text-align: center;
+  background: radial-gradient(#bed8ce .85px, transparent 1px) center / 18px 18px, #f5faf7;
+  border: 1px solid #d2e5de;
+  border-radius: 16px;
+  align-self: start;
+  max-height: 520px;
+  overflow: auto;
+}
+.memory .path-node { background: #123b30; min-width: 55%; max-width: 100%; border-radius: 14px; }
+.path-node span { display: block; color: #a5e8cd; font-size: .7rem; text-transform: uppercase; letter-spacing: .12em; }
+.path-line { position: relative; padding: 1.25rem 0; font-size: .9rem; }
+.path-line::before { content: ''; position: absolute; inset: 0 50% 0 auto; width: 1px; background: #00734e; }
+.path-line::after { content: ''; position: absolute; bottom: 1px; left: calc(50% - 5px); border: 5px solid transparent; border-top: 8px solid #00734e; border-bottom: none; }
+.path-line :is(b,small) { display: block; position: relative; background: #f5faf7; }
+.dot-relations { max-height: 520px; overflow: auto; }
+.memory .dot-relations button { display: block; margin-top: .6rem; text-align: left; font-size: .88rem; }
+.memory .dot-relations button:not(:last-child) { width: 100%; border-color: var(--border); }
+.dot-relations b { display: block; color: var(--text-primary); }
+.memory .dot-relations button:last-child { color: #9b2f2f; border-color: #ead2d2; }
+@media(max-width: 940px) { .dot-layout { grid-template-columns: minmax(0, 1fr); } }
+@media(max-width: 365px) { .dot-graph .mem-pair { grid-template-columns: minmax(0, 1fr); gap: 0; } }

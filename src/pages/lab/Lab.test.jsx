@@ -41,5 +41,5 @@ it('groups registry entries and routes their cards and navigation links', () => 
   fireEvent.click(screen.getByRole('heading', { name: 'Gallery demo' }));
   expect(screen.getByText('Demo page')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('link', { name: 'Dashboard' }));
-  expect(screen.getByText('Experiment Lab')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Parm AI Labs' })).toBeInTheDocument();
 });

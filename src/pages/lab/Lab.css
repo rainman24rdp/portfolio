@@ -74,7 +74,7 @@
 
 .experiments-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 1.5rem;
 }
 
@@ -112,4 +112,41 @@
   .experiments-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.lab-brief {
+  max-width: 64ch;
+  margin: 0 auto;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.lab-brief a {
+  color: var(--accent);
+}
+
+.lab-brief a + p {
+  margin: 3rem 0 0.75rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-brief h1 {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+.lab-brief h1 + p {
+  margin-top: 1rem;
+  font-size: 1.2rem;
+}
+
+.lab-brief h2 {
+  border-top: 1px solid var(--border);
+  padding-top: 1.25rem;
+  margin: 2rem 0 0.5rem;
+  font-size: 1rem;
+  color: var(--text-primary);
 }

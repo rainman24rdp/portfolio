@@ -38,3 +38,7 @@ Use one agent for a small, tightly coupled fix. When parallel work is requested,
 Example prompt:
 
 > Coordinate independent workers for the photo operations and local API. Keep routing and database ownership with the integrator. Have a separate reviewer check access revocation and partial failures. Reproduce each material finding, fix it, then verify the integrated app locally. Report the evidence and leave production unchanged.
+
+## Parm AI Labs records
+
+For changes to Lab experiments, update [the journal](docs/parm-ai-labs/journal.md) with the decision, evidence, limitations and next test. Keep the [registry](src/config/experiments.js) and relevant guides consistent with what runs. Distinguish outside reports, local tests and hosted verification. Use synthetic fixtures and keep personal records, tokens and raw exports out of Git.

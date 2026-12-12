@@ -145,27 +145,8 @@
     padding: 1rem;
   }
 
-  .lab-nav {
-    display: flex;
-    flex-wrap: wrap;
-    padding: 0.5rem 1rem;
-  }
-
-  .lab-nav-section {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    padding: 0;
-  }
-
-  .lab-nav-title {
+  /* The dashboard already lists every brief on small screens. */
+  .lab-nav, .lab-sidebar-footer {
     display: none;
   }
-
-  .lab-nav-item {
-    padding: 0.5rem 0.75rem;
-    margin-bottom: 0;
-  }
-
-
 }

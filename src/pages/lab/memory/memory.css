@@ -1,0 +1,43 @@
+.memory {
+  max-width: 980px;
+  margin: auto;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+}
+.memory a, .memory small { color: var(--accent); }
+.memory > small { display: block; margin: 3rem 0 .6rem; letter-spacing: .06em; }
+.memory h1 { font-size: clamp(2rem, 4vw, 3rem); line-height: 1.15; letter-spacing: -.04em; }
+.memory h2 { font-size: 1.14rem; letter-spacing: -.02em; }
+.memory p { color: var(--text-secondary); margin: .55rem 0 1rem; }
+.memory nav { margin: 2rem 0; border-bottom: 1px solid var(--border); }
+.memory nav a { text-decoration: none; padding: .75rem 0; color: var(--text-muted); }
+.memory [aria-current] { border-bottom: 2px solid var(--accent); color: var(--accent); font-weight: 600; }
+.mem-columns, .mem-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.mem-columns { border: 0; padding: 0; margin: 0; min-width: 0; gap: 3rem; }
+.memory form, .mem-banner { background: var(--bg-secondary); border-radius: 12px; padding: 1.25rem; align-self: start; }
+.memory section { padding: 1.25rem 0; }
+.memory label { display: block; font-size: .88rem; margin-bottom: .85rem; }
+.memory :is(input:not([type=checkbox]), textarea, select) {
+  width: 100%; border: 1px solid #959e99; background: white; border-radius: 6px;
+  font: inherit; font-size: 1rem; padding: .6rem; margin-top: .25rem;
+}
+.memory button {
+  cursor: pointer; border: 1px solid var(--accent); border-radius: 7px;
+  color: white; background: var(--accent); font: inherit; padding: .55rem .85rem;
+}
+.memory button:disabled { opacity: .55; cursor: default; }
+.memory button.quiet, .memory [aria-pressed=false] { background: white; color: var(--accent); }
+.mem-row, .mem-tags { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; font-size: .85rem; }
+.mem-row { justify-content: space-between; }
+.mem-row label { margin: 0; }
+.memory article, .memory aside { border-top: 1px solid var(--border); margin: 1rem 0; padding-top: 1rem; }
+.mem-tree { margin: 1rem 0 2rem .5rem; border-left: 1px solid var(--accent); padding-left: 1rem; }
+.mem-tree article { position: relative; }
+.mem-tree article::before { content: ''; position: absolute; left: calc(-1rem - 5px); top: 1.5rem; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+.memory strong { display: block; margin-bottom: .75rem; }
+.memory blockquote, .memory pre { background: var(--bg-secondary); padding: .8rem; margin: .5rem 0; white-space: pre-wrap; }
+@media(max-width: 1000px) {
+  .mem-columns { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+}
+.mem-inbox { margin: 1rem 0 1.75rem; padding: 1rem 0; border-block: 1px solid var(--border); }
+.mem-inbox summary { color: var(--accent); cursor: pointer; font-weight: 600; }

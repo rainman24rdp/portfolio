@@ -11,7 +11,7 @@ function LabLayout({ children }) {
       <aside className="lab-sidebar">
         <div className="lab-sidebar-header">
           <Link to="/lab" className="lab-logo">
-            <span className="lab-logo-text">Lab</span>
+            <span className="lab-logo-text">Parm AI Labs</span>
           </Link>
           <Link to="/admin" className="lab-back-link">
             ← Admin
@@ -30,7 +30,7 @@ function LabLayout({ children }) {
                   to={`/lab/${exp.id}`}
                   className={`lab-nav-item ${isActive ? 'active' : ''}`}
                 >
-                  <span className="lab-nav-icon">{exp.icon}</span>
+                  <span className="lab-nav-icon">{exp.number ?? exp.icon}</span>
                   <span className="lab-nav-label">{exp.name}</span>
                   <span
                     className="lab-nav-status"

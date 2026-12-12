@@ -36,3 +36,7 @@ photos-metadata.json
 CLAUDE.md
 WARP.md
 .claude/
+
+# Private memory snapshots
+parm-context*.json
+parm-dot-graph*.json

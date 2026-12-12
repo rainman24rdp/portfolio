@@ -64,9 +64,16 @@ Vercel can require a separate sign-in before it serves a preview. The portfolio 
 
 For **local Supabase only**, run `psql "$LOCAL_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/access.sql` as database owner after setup. The test creates temporary users and objects in a transaction and rolls it back. Use the [read-only release query](docs/release-check.sql) for hosted environments.
 
-## Extend the Lab
+## Parm AI Labs
 
-Add a project component and register it in [src/config/experiments.js](src/config/experiments.js). A single entry creates its dashboard card, sidebar link and protected route.
+Start with the [experiment journal](docs/parm-ai-labs/journal.md) for decisions, test results and open questions. The admin Lab has eight proposals and two linked prototypes. The browser runs no autonomous agents.
+
+- [Vision and roadmap](docs/parm-ai-labs/README.md) · [OpenClaw review](docs/parm-ai-labs/openclaw.md) · [Pocket trial](docs/parm-ai-labs/pocket-software-engineer.md)
+- [Memory, Twin and Dot graph import](docs/parm-ai-labs/memory.md)
+- [Optional Telegram capture](docs/parm-ai-labs/telegram.md)
+- [Synthetic Dot save and replay test](docs/parm-ai-labs/comet.md)
+
+The [registry](src/config/experiments.js) drives cards, navigation and protected routes. For a research brief, follow an existing entry with a stable number, phase (or `null` for unscheduled), question, method and measure. For an interactive experiment, provide a component instead.
 
 ```js
 // After importing GalleryStudy, register it alongside any existing entries.

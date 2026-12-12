@@ -1,4 +1,5 @@
-import { Navigate, Routes, Route } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Link, Navigate, Routes, Route } from 'react-router-dom';
 import { experiments, statusLabels } from '../../config/experiments';
 import ExperimentCard from '../../components/lab/ExperimentCard';
 import LabLayout from '../../components/lab/LabLayout';
@@ -14,8 +15,8 @@ function Dashboard() {
     <div className="lab-dashboard">
       <header className="lab-header">
         <div className="lab-header-content">
-          <h1>Experiment Lab</h1>
-          <p>Track ideas, prototypes and active projects.</p>
+          <h1>Parm AI Labs</h1>
+          <p>Research into agents that can keep working between conversations.</p>
         </div>
       </header>
       <div className="lab-stats">
@@ -47,13 +48,39 @@ function Dashboard() {
   );
 }
 
+function ExperimentBrief({ experiment }) {
+  const brief = useRef(null);
+  useEffect(() => {
+    document.documentElement.scrollTop = 0;
+    brief.current.focus({ preventScroll: true });
+  }, [experiment.id]);
+
+  const { number, name, phase, status, question, method, measure } = experiment;
+  return (
+    <article ref={brief} tabIndex={-1} aria-labelledby="brief-title" className="lab-brief">
+      <Link to="/lab">← All experiments</Link>
+      <p>{number} · {statusLabels[status].label} · {phase ? `Phase ${phase}` : 'Unscheduled'}</p>
+      <h1 id="brief-title">{name}</h1>
+      <p>{question}</p>
+      <h2>Proposed method</h2>
+      <p>{method}</p>
+      <h2>What to measure</h2>
+      <p>{measure}</p>
+    </article>
+  );
+}
+
 export default function Lab() {
   return (
     <LabLayout>
       <Routes>
         <Route index element={<Dashboard />} />
-        {experiments.map(({ id, Component }) => (
-          <Route key={id} path={id} Component={Component} />
+        {experiments.map(item => (
+          <Route
+            key={item.id}
+            path={item.id}
+            element={item.Component ? <item.Component /> : <ExperimentBrief experiment={item} />}
+          />
         ))}
         <Route path="*" element={<Navigate to="/lab" replace />} />
       </Routes>

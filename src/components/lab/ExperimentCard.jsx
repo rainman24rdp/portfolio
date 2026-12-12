@@ -8,7 +8,7 @@ function ExperimentCard({ experiment }) {
   return (
     <Link to={`/lab/${experiment.id}`} className="experiment-card">
       <div className="experiment-card-header">
-        <span className="experiment-icon">{experiment.icon}</span>
+        <span className="experiment-icon">{experiment.number ?? experiment.icon}</span>
         <span
           className="experiment-status"
           style={{ background: status.color }}

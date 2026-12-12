@@ -49,7 +49,7 @@ select exists (
 
 - [ ] Open a pull request with base `main` and head `preview`. Review the final diff and checks. Merge the approved revision and confirm Vercel built the resulting main commit for Production.
 - [ ] Open [the gallery](https://parimal.io/photography) in a signed-out browser. Verify images and details load, deep links survive refresh, and [Admin](https://parimal.io/admin) and [Lab](https://parimal.io/lab) redirect to sign-in.
-- [ ] Sign in as the enrolled owner. Verify Admin and Lab load and the production photo count matches the baseline. An empty Lab registry is expected. Check that an ordinary account cannot enter either dashboard.
+- [ ] Sign in as the enrolled owner. Verify Admin and Lab load and the production photo count matches the baseline. Open a research brief and reload its direct URL. Check that an ordinary account cannot enter either dashboard.
 - [ ] With approval to publish a test image, use a disposable photo with no identifying metadata. Verify upload, edit, refresh and deletion, then confirm the database and storage return to baseline. Otherwise keep write testing on preview.
 - [ ] Verify sign-out, then test [recovery](https://parimal.io/forgot-password) with a designated test account. Confirm email returns to the production domain and the new password works. Avoid resetting the owner's password as a release check.
 
