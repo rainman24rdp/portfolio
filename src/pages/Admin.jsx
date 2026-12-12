@@ -1,11 +1,11 @@
+import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import { useAuth } from '../contexts/AuthContext';
-import { usePhotos } from '../contexts/PhotosContext';
+import { useAuth } from '../contexts/useAuth';
+import { usePhotos } from '../contexts/usePhotos';
 import { supabase } from '../lib/supabase';
+import { validateImage, uploadPhoto, updatePhoto, deletePhotos } from '../lib/photoOperations';
 import exifr from 'exifr';
 import './Admin.css';
-
-const STORAGE_BUCKET = import.meta.env.VITE_STORAGE_BUCKET || 'portfolio-photos';
 
 // Extract relevant EXIF metadata from an image file
 async function extractMetadata(file) {
@@ -82,7 +82,7 @@ async function extractMetadata(file) {
 
 function Admin() {
   const { signOut } = useAuth();
-  const { photos, loading, refresh: refreshPhotos } = usePhotos();
+  const { photos, loading, error: galleryError, refresh: refreshPhotos } = usePhotos();
   const [activeTab, setActiveTab] = useState('dashboard');
 
   // Multi-file upload state
@@ -98,6 +98,7 @@ function Admin() {
   const [message, setMessage] = useState({ type: '', text: '' });
   const [selectedPhotos, setSelectedPhotos] = useState([]);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Edit state
   const [editingPhoto, setEditingPhoto] = useState(null);
@@ -108,6 +109,7 @@ function Admin() {
   const [editLabels, setEditLabels] = useState([]);
   const [editLabelInput, setEditLabelInput] = useState('');
   const [saving, setSaving] = useState(false);
+  const [editError, setEditError] = useState('');
 
   const defaultCategories = ['Nature', 'People', 'Urban', 'Travel', 'Architecture', 'Other'];
 
@@ -134,6 +136,12 @@ function Admin() {
     const newFiles = [];
 
     for (const file of files) {
+      try {
+        validateImage(file);
+      } catch (error) {
+        setMessage({ type: 'error', text: error.message });
+        continue;
+      }
       // Create preview
       const preview = await new Promise((resolve) => {
         const reader = new FileReader();
@@ -206,44 +214,12 @@ function Admin() {
       ));
 
       try {
-        const fileExt = fileData.file.name.split('.').pop();
-        const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
-        const filePath = `photos/${fileName}`;
-
-        const { error: uploadError } = await supabase.storage
-          .from(STORAGE_BUCKET)
-          .upload(filePath, fileData.file, { cacheControl: '3600', upsert: false });
-        if (uploadError) throw uploadError;
-
-        const { data: { publicUrl } } = supabase.storage
-          .from(STORAGE_BUCKET)
-          .getPublicUrl(filePath);
-
-        const insertData = {
-          title: fileData.title,
-          category,
-          file_path: filePath,
-          url: publicUrl,
-          original_name: fileData.file.name,
-          labels: labels.length > 0 ? labels : null
-        };
-
-        // Add metadata fields if available
-        if (fileData.metadata) {
-          Object.assign(insertData, fileData.metadata);
-        }
-
-        const { error: dbError } = await supabase
-          .from('photos')
-          .insert([insertData]);
-        if (dbError) throw dbError;
-
+        await uploadPhoto(supabase, fileData, category, labels);
         setSelectedFiles(prev => prev.map(f =>
           f.id === fileData.id ? { ...f, status: 'success' } : f
         ));
         successCount++;
       } catch (error) {
-        console.error('Upload error:', error);
         setSelectedFiles(prev => prev.map(f =>
           f.id === fileData.id ? { ...f, status: 'error', error: error.message } : f
         ));
@@ -253,54 +229,36 @@ function Admin() {
 
     setUploading(false);
 
-    if (successCount > 0 && errorCount === 0) {
+    setSelectedFiles(prev => prev.filter(file => file.status !== 'success'));
+    if (errorCount === 0) {
       setMessage({ type: 'success', text: `${successCount} photo${successCount > 1 ? 's' : ''} uploaded successfully!` });
-      // Clear successful uploads after a delay
-      setTimeout(() => {
-        setSelectedFiles([]);
-        setCategory('');
-        setCustomCategory('');
-        setShowCategoryInput(false);
-        setLabels([]);
-      }, 1500);
-    } else if (successCount > 0 && errorCount > 0) {
-      setMessage({ type: 'error', text: `${successCount} uploaded, ${errorCount} failed. Check individual files for errors.` });
+      setCategory('');
+      setCustomCategory('');
+      setShowCategoryInput(false);
+      setLabels([]);
     } else {
-      setMessage({ type: 'error', text: 'All uploads failed. Please try again.' });
+      setMessage({ type: 'error', text: `${successCount} uploaded, ${errorCount} failed. Check individual files for errors.` });
     }
 
     refreshPhotos();
   };
 
-  const handleDelete = async (photo) => {
-    try {
-      await supabase.storage.from(STORAGE_BUCKET).remove([photo.file_path]);
-      const { error } = await supabase.from('photos').delete().eq('id', photo.id);
-      if (error) throw error;
-      setMessage({ type: 'success', text: 'Photo deleted successfully!' });
-      setDeleteConfirm(null);
-      refreshPhotos();
-    } catch (error) {
-      setMessage({ type: 'error', text: `Error: ${error.message}` });
-    }
-  };
-
-  const handleBulkDelete = async () => {
-    if (selectedPhotos.length === 0) return;
-    try {
-      for (const photoId of selectedPhotos) {
-        const photo = photos.find(p => p.id === photoId);
-        if (photo) {
-          await supabase.storage.from(STORAGE_BUCKET).remove([photo.file_path]);
-          await supabase.from('photos').delete().eq('id', photo.id);
-        }
-      }
-      setMessage({ type: 'success', text: `${selectedPhotos.length} photos deleted!` });
-      setSelectedPhotos([]);
-      refreshPhotos();
-    } catch (error) {
-      setMessage({ type: 'error', text: `Error: ${error.message}` });
-    }
+  const handleDelete = async () => {
+    const ids = deleteConfirm.ids;
+    setDeleting(true);
+    const { failed, remainingFiles } = await deletePhotos(supabase, ids, photos);
+    const count = ids.length - failed.length;
+    const warnings = [];
+    if (failed.length) warnings.push(`${failed.length} deletions could not be confirmed. Check the bucket and permissions.`);
+    if (remainingFiles.length) warnings.push(`Check storage for remaining files at ${remainingFiles.join(', ')}.`);
+    setMessage({
+      type: warnings.length ? 'error' : 'success',
+      text: `${count} photo${count === 1 ? '' : 's'} removed from the gallery. ${warnings.join(' ')}`
+    });
+    setSelectedPhotos(prev => prev.filter(id => !ids.includes(id) || failed.includes(id)));
+    setDeleteConfirm(null);
+    await refreshPhotos();
+    setDeleting(false);
   };
 
   const togglePhotoSelection = (photoId) => {
@@ -314,6 +272,7 @@ function Admin() {
   };
 
   const openEdit = (photo) => {
+    setEditError('');
     setEditingPhoto(photo);
     setEditTitle(photo.title || '');
     setEditCategory(photo.category || '');
@@ -347,21 +306,16 @@ function Admin() {
     if (!editingPhoto) return;
     setSaving(true);
     try {
-      const { error } = await supabase
-        .from('photos')
-        .update({
-          title: editTitle,
-          category: editShowCustom ? editCustomCategory : editCategory,
-          labels: editLabels.length > 0 ? editLabels : null
-        })
-        .eq('id', editingPhoto.id);
-
-      if (error) throw error;
+      await updatePhoto(supabase, editingPhoto, {
+        title: editTitle,
+        category: editShowCustom ? editCustomCategory : editCategory,
+        labels: editLabels.length > 0 ? editLabels : null
+      });
       setMessage({ type: 'success', text: 'Photo updated successfully!' });
       closeEdit();
       refreshPhotos();
     } catch (error) {
-      setMessage({ type: 'error', text: `Error: ${error.message}` });
+      setEditError(error.message);
       setSaving(false);
     }
   };
@@ -383,7 +337,8 @@ function Admin() {
             <h1>Dashboard</h1>
             <span className="admin-badge">Admin</span>
           </div>
-          <button onClick={signOut} className="logout-btn">
+          <Link className="lab-link" to="/lab">Experiment Lab</Link>
+          <button onClick={() => signOut().catch(() => setMessage({ type: 'error', text: 'Could not sign out. Please retry.' }))} className="logout-btn">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
               <polyline points="16 17 21 12 16 7" />
@@ -407,8 +362,9 @@ function Admin() {
           ))}
         </nav>
 
+        {galleryError && <p role="alert">Could not load photos. <button onClick={refreshPhotos}>Retry</button></p>}
         {message.text && (
-          <div className={`message ${message.type}`}>
+          <div role="status" className={`message ${message.type}`}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               {message.type === 'success' ? <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4L12 14.01l-3-3" /> : <path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM15 9l-6 6M9 9l6 6" />}
             </svg>
@@ -498,7 +454,7 @@ function Admin() {
                             </div>
                           )}
                           {fileData.status === 'success' && <span className="status-icon success">✓</span>}
-                          {fileData.status === 'error' && <span className="status-icon error" title={fileData.error}>✕</span>}
+                          {fileData.status === 'error' && <span role="alert" style={{ overflowWrap: 'anywhere' }}>{fileData.error}</span>}
                           {fileData.status === 'uploading' && <span className="status-icon uploading"><span className="spinner small"></span></span>}
                         </div>
                         {!uploading && fileData.status !== 'success' && (
@@ -508,7 +464,7 @@ function Admin() {
                     ))}
                     {!uploading && (
                       <label className="add-more-files">
-                        <input type="file" accept="image/*" multiple onChange={handleFileSelect} className="file-input" />
+                        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={handleFileSelect} className="file-input" />
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <line x1="12" y1="5" x2="12" y2="19" />
                           <line x1="5" y1="12" x2="19" y2="12" />
@@ -523,7 +479,7 @@ function Admin() {
                     <p>Drag and drop images here</p>
                     <p className="drop-zone-or">or</p>
                     <label className="file-input-label">
-                      <input type="file" accept="image/*" multiple onChange={handleFileSelect} className="file-input" />
+                      <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={handleFileSelect} className="file-input" />
                       Choose Files
                     </label>
                     <p className="drop-zone-hint">You can select multiple images at once</p>
@@ -645,7 +601,7 @@ function Admin() {
                   Select All ({photos.length})
                 </label>
                 {selectedPhotos.length > 0 && (
-                  <button className="btn-danger" onClick={handleBulkDelete}>
+                  <button className="btn-danger" disabled={deleting} onClick={() => setDeleteConfirm({ ids: selectedPhotos, description: `${selectedPhotos.length} selected photos` })}>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
                     Delete Selected ({selectedPhotos.length})
                   </button>
@@ -683,7 +639,7 @@ function Admin() {
                       <button className="btn-edit" onClick={() => openEdit(photo)}>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
                       </button>
-                      <button className="btn-delete" onClick={() => setDeleteConfirm(photo)}>
+                      <button className="btn-delete" disabled={deleting} aria-label={`Delete ${photo.title}`} onClick={() => setDeleteConfirm({ ids: [photo.id], description: `"${photo.title}"` })}>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
                       </button>
                     </div>
@@ -695,13 +651,13 @@ function Admin() {
         )}
 
         {deleteConfirm && (
-          <div className="modal-overlay" onClick={() => setDeleteConfirm(null)}>
+          <div className="modal-overlay" onClick={() => !deleting && setDeleteConfirm(null)}>
             <div className="modal" onClick={e => e.stopPropagation()}>
-              <h3>Delete Photo?</h3>
-              <p>Are you sure you want to delete "{deleteConfirm.title}"? This action cannot be undone.</p>
+              <h3>Delete {deleteConfirm.ids.length === 1 ? 'Photo' : 'Photos'}?</h3>
+              <p>Are you sure you want to delete {deleteConfirm.description}? This action cannot be undone.</p>
               <div className="modal-actions">
-                <button className="btn-secondary" onClick={() => setDeleteConfirm(null)}>Cancel</button>
-                <button className="btn-danger" onClick={() => handleDelete(deleteConfirm)}>Delete</button>
+                <button className="btn-secondary" onClick={() => !deleting && setDeleteConfirm(null)}>Cancel</button>
+                <button className="btn-danger" disabled={deleting} onClick={handleDelete}>{deleting ? 'Deleting…' : 'Delete'}</button>
               </div>
             </div>
           </div>
@@ -788,6 +744,7 @@ function Admin() {
                 </div>
               </div>
 
+              {editError && <p role="alert">{editError}</p>}
               <div className="edit-modal-footer">
                 <button className="btn-secondary" onClick={closeEdit}>Cancel</button>
                 <button className="btn-primary" onClick={handleSaveEdit} disabled={saving}>

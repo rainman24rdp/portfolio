@@ -1,6 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const configuredUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseUrl = import.meta.env.DEV && configuredUrl === '/supabase'
+  ? new URL(configuredUrl, window.location.origin).href
+  : configuredUrl;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 if (!supabaseUrl || !supabaseAnonKey) {

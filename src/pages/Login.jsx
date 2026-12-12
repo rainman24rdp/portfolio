@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../contexts/useAuth';
 import './Login.css';
 
 function Login() {
@@ -11,6 +11,9 @@ function Login() {
   const [success, setSuccess] = useState(false);
   const { signIn } = useAuth();
   const navigate = useNavigate();
+  const from = useLocation().state?.from;
+  const destination = typeof from === 'string' && /^\/lab(?:\/[a-z0-9_-]+)?\/?$/i.test(from)
+    ? from : '/admin';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -21,7 +24,7 @@ function Login() {
       await signIn(email, password);
       setSuccess(true);
       setTimeout(() => {
-        navigate('/admin');
+        navigate(destination, { replace: true });
       }, 800);
     } catch (err) {
       setError(err.message || 'Failed to sign in');
