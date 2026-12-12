@@ -51,6 +51,14 @@ function chatRedirect(value) {
   return target.href;
 }
 
+async function reviewRequest(id) {
+  const { data, error } = await supabase.rpc('parm_comet_review', { p_request: id });
+  if (error || !data?.client || !data.scope || !data.event || !Number.isFinite(Date.parse(data.expires))
+      || Date.parse(data.expires) <= Date.now()) throw Error();
+  chatRedirect(data.callback);
+  return data;
+}
+
 function ConsentRequest({ id }) {
   const [status] = useStatus();
   const [details, setDetails] = useState(null);
@@ -60,17 +68,15 @@ function ConsentRequest({ id }) {
     let active = true;
     async function check() {
       try {
-        const { data, error } = await supabase.auth.oauth.getAuthorizationDetails(id);
-        if (error || !data) throw Error();
+        const review = await reviewRequest(id);
         if (!active) return;
-        if (data.redirect_url) {
-          window.location.replace(chatRedirect(data.redirect_url));
-          return;
-        }
-        if (!status.clients.includes(data.client?.id) || data.authorization_id !== id) throw Error();
-        if (data.redirect_uri) chatRedirect(data.redirect_uri);
-        if (data.scope?.split(' ').some(s => !['openid', 'email', 'profile'].includes(s))) throw Error();
-        setDetails(data);
+        if (!status.clients.includes(review.client)) throw Error();
+        const { data, error } = await supabase.auth.oauth.getAuthorizationDetails(id);
+        if (!active) return;
+        if (error || data?.redirect_url || data?.authorization_id !== id ||
+            data.client?.id !== review.client || data.scope !== review.scope ||
+            (data.redirect_uri && data.redirect_uri !== review.callback)) throw Error();
+        setDetails({ ...data, review });
       } catch {
         if (active) setFailed(true);
       }
@@ -82,11 +88,17 @@ function ConsentRequest({ id }) {
   async function respond(allow) {
     setSending(true);
     try {
+      if (allow) {
+        const again = await reviewRequest(id);
+        if (['client', 'scope', 'event', 'expires', 'callback'].some(k => again[k] !== details.review[k])) throw Error();
+      }
       const api = supabase.auth.oauth;
       const options = { skipBrowserRedirect: true };
       const { data, error } = allow ? await api.approveAuthorization(id, options) : await api.denyAuthorization(id, options);
       if (error || !data?.redirect_url) throw Error();
-      window.location.assign(chatRedirect(data.redirect_url));
+      const next = new URL(chatRedirect(data.redirect_url));
+      if (next.origin + next.pathname !== details.review.callback) throw Error();
+      window.location.assign(next.href);
     } catch { setFailed(true); }
   }
 
@@ -95,7 +107,10 @@ function ConsentRequest({ id }) {
   return <>
     <p><strong>{details.client.name}</strong> requests access to your Dev account.</p>
     <p>Requested identity scopes · {details.scope || 'none'}</p>
-    <p>Allow the connected client to save the fixed synthetic comet note until access expires or is revoked. It cannot read your vault or manage your gallery.</p>
+    <p>This test permits one synthetic comet note and retries of the same event. It does not grant vault or gallery management access.</p>
+    <p>Event <code>{details.review.event}</code></p>
+    <p>Enrollment expires {new Date(details.review.expires).toLocaleString()}</p>
+    <p>Return to <code>{details.review.callback}</code></p>
     <button disabled={sending} onClick={() => respond(false)}>Deny</button>
     <button disabled={sending} onClick={() => respond(true)}>Allow staging access</button>
   </>;

@@ -11,7 +11,10 @@ const id = 'fdfb1002-6b95-41ad-9434-67c3be299950';
 const consent = () => render(<MemoryRouter initialEntries={['/oauth/consent?authorization_id=' + id]}><CometConsent/></MemoryRouter>);
 beforeEach(() => {
   vi.clearAllMocks();
-  supabase.rpc.mockResolvedValue({ data: { clients: ['enrolled'], receipts: [] } });
+  supabase.rpc.mockImplementation(async method => ({ data: method === 'parm_comet_review'
+    ? { client: 'enrolled', scope: 'openid', event: id, expires: '2099-01-01T00:00:00Z',
+      callback: 'https://chatgpt.com/connector_platform_oauth_redirect' }
+    : { clients: ['enrolled'], receipts: [] } }));
 });
 it('shows a receipt only when returned by the database', async () => {
   render(<CometPanel/>);
@@ -41,4 +44,26 @@ it('requires an explicit click and rejects a foreign redirect', async () => {
   fireEvent.click(button);
   await waitFor(() => expect(api.approveAuthorization).toHaveBeenCalledWith(id, { skipBrowserRedirect: true }));
   expect(await screen.findByRole('alert')).toBeVisible();
+});
+
+it('stops when enrollment disappears between opening and approving', async () => {
+  const api = supabase.auth.oauth;
+  api.getAuthorizationDetails.mockResolvedValue({ data: {
+    authorization_id: id, client: { id: 'enrolled', name: 'Staging' }, scope: 'openid',
+  } });
+  consent();
+  const button = await screen.findByText('Allow staging access');
+  supabase.rpc.mockResolvedValueOnce({ data: null });
+  fireEvent.click(button);
+  expect(await screen.findByRole('alert')).toBeVisible();
+  expect(api.approveAuthorization).not.toHaveBeenCalled();
+});
+
+it('does not display approval when provider scope differs from the reviewed request', async () => {
+  supabase.auth.oauth.getAuthorizationDetails.mockResolvedValue({ data: {
+    authorization_id: id, client: { id: 'enrolled' }, scope: 'openid phone',
+  } });
+  consent();
+  expect(await screen.findByRole('alert')).toBeVisible();
+  expect(screen.queryByRole('button')).toBeNull();
 });
