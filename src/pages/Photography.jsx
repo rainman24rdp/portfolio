@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { usePhotos } from '../contexts/PhotosContext';
+import { usePhotos } from '../contexts/usePhotos';
 import './Photography.css';
 
 function LazyImage({ src, alt, className }) {
@@ -214,7 +214,7 @@ function Photography() {
         )}
 
         {photos.length === 0 ? (
-          <p className="no-photos">No photos uploaded yet. Visit /admin to upload photos!</p>
+          <p className="no-photos">No photos uploaded yet.</p>
         ) : (
           <div className="photo-gallery" key={activeFilter}>
             {filteredPhotos.map((photo) => (

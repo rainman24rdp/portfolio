@@ -208,3 +208,9 @@
   .form-row { grid-template-columns: 1fr; }
   .photos-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem; }
 }
+
+.admin-header { flex-wrap: wrap; gap: 1rem; }
+.lab-link { margin-left: auto; color: #00734e; font-weight: 600; }
+@media (max-width: 600px) {
+  .lab-link { margin-left: 0; }
+}

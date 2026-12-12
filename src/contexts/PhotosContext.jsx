@@ -1,7 +1,7 @@
-import { createContext, useContext, useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 
-const PhotosContext = createContext(null);
+import { PhotosContext } from './usePhotos';
 
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
@@ -9,6 +9,7 @@ export function PhotosProvider({ children }) {
   const [photos, setPhotos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const requestId = useRef(0);
   const lastFetchedAt = useRef(0);
 
   const fetchPhotos = useCallback(async (force = false) => {
@@ -17,6 +18,7 @@ export function PhotosProvider({ children }) {
       return; // Use cached data
     }
 
+    const id = ++requestId.current;
     setLoading(true);
     try {
       const { data, error } = await supabase
@@ -24,14 +26,15 @@ export function PhotosProvider({ children }) {
         .select('*')
         .order('created_at', { ascending: false });
 
+      if (id !== requestId.current) return;
       if (error) throw error;
       setPhotos(data || []);
       setError(null);
       lastFetchedAt.current = Date.now();
     } catch (err) {
-      setError(err.message);
+      if (id === requestId.current) setError(err.message);
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
   }, []);
 
@@ -43,12 +46,4 @@ export function PhotosProvider({ children }) {
       {children}
     </PhotosContext.Provider>
   );
-}
-
-export function usePhotos() {
-  const context = useContext(PhotosContext);
-  if (!context) {
-    throw new Error('usePhotos must be used within a PhotosProvider');
-  }
-  return context;
 }

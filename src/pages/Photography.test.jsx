@@ -13,20 +13,26 @@ vi.mock('../lib/supabase', () => ({
 }));
 
 import Photography from './Photography';
+import { PhotosProvider } from '../contexts/PhotosContext';
 import { supabase } from '../lib/supabase';
+
+function renderPhotography() {
+  return render(<Photography />, { wrapper: PhotosProvider });
+}
 
 describe('Photography Page', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
   });
 
-  it('shows loading state initially', () => {
-    render(<Photography />);
+  it('shows loading state initially', async () => {
+    renderPhotography();
     expect(screen.getByText('Loading photos...')).toBeInTheDocument();
+    await screen.findByText(/No photos uploaded yet/);
   });
 
   it('shows empty state when no photos exist', async () => {
-    render(<Photography />);
+    renderPhotography();
 
     await waitFor(() => {
       expect(screen.getByText(/No photos uploaded yet/)).toBeInTheDocument();
@@ -45,7 +51,7 @@ describe('Photography Page', () => {
       }))
     });
 
-    render(<Photography />);
+    renderPhotography();
 
     await waitFor(() => {
       expect(screen.getByText('Photo 1')).toBeInTheDocument();
@@ -60,7 +66,7 @@ describe('Photography Page', () => {
       }))
     });
 
-    render(<Photography />);
+    renderPhotography();
 
     await waitFor(() => {
       expect(screen.getByText(/Error loading photos: Network error/)).toBeInTheDocument();
@@ -68,7 +74,8 @@ describe('Photography Page', () => {
   });
 
   it('displays page title and intro', async () => {
-    render(<Photography />);
+    renderPhotography();
+    expect(await screen.findByText(/Capturing moments/)).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Photography' })).toBeInTheDocument();
@@ -78,7 +85,7 @@ describe('Photography Page', () => {
 
 describe('LazyImage Component', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
   });
 
   it('renders image with lazy loading attribute', async () => {
@@ -92,7 +99,7 @@ describe('LazyImage Component', () => {
       }))
     });
 
-    render(<Photography />);
+    renderPhotography();
 
     await waitFor(() => {
       const img = screen.getByAltText('Test Photo');
@@ -111,7 +118,7 @@ describe('LazyImage Component', () => {
       }))
     });
 
-    render(<Photography />);
+    renderPhotography();
 
     await waitFor(() => {
       const img = screen.getByAltText('Test Photo');
@@ -135,7 +142,7 @@ describe('LazyImage Component', () => {
       }))
     });
 
-    render(<Photography />);
+    renderPhotography();
 
     await waitFor(() => {
       const img = screen.getByAltText('Test Photo');
@@ -168,7 +175,7 @@ describe('LazyImage Component', () => {
       }))
     });
 
-    render(<Photography />);
+    renderPhotography();
 
     await waitFor(() => {
       const img = screen.getByAltText('Beautiful Sunset');
